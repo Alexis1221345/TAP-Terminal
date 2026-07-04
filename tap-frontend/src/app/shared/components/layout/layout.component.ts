@@ -1,4 +1,4 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, OnInit, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -7,7 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { AuthService } from '../../../core/services/auth.service';
-import { SECTIONS } from '../../../core/models';
+import { ProfileService } from '../../../core/services/profile.service';
+import { Profile, SECTIONS } from '../../../core/models';
 
 @Component({
   selector: 'app-layout',
@@ -21,7 +22,7 @@ import { SECTIONS } from '../../../core/models';
     <mat-sidenav-container class="sidenav-container">
       <mat-sidenav mode="side" opened class="sidenav">
         <div class="logo-area">
-          <img src="/assets/tap-logo.png" alt="TAP" onerror="this.style.display='none'" />
+          <img src="/logo.jpeg" alt="TAP" class="logo-img" />
           <span class="logo-text">TAP Terminal</span>
         </div>
         <mat-nav-list>
@@ -58,7 +59,8 @@ import { SECTIONS } from '../../../core/models';
   styles: [`
     .sidenav-container { height: 100vh; }
     .sidenav { width: 220px; background: #1a1a2e; color: white; }
-    .logo-area { padding: 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo-area { padding: 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo-img { width: 38px; height: 38px; object-fit: contain; border-radius: 4px; }
     .logo-text { font-size: 1.1rem; font-weight: 700; color: #f5b800; }
     .toolbar { background: #f5b800; color: #1a1a1a; }
     .spacer { flex: 1; }
@@ -68,16 +70,32 @@ import { SECTIONS } from '../../../core/models';
     mat-icon[matListItemIcon] { color: inherit; }
   `]
 })
-export class LayoutComponent {
+export class LayoutComponent implements OnInit {
   auth = inject(AuthService);
-  user = this.auth.currentUser;
+  private profileService = inject(ProfileService);
 
-  visibleSections = computed(() =>
-    SECTIONS.filter(s => {
-      const profiles: string[] = this.user()?.profiles ?? [];
-      return profiles.length > 0;
-    })
-  );
+  user = this.auth.currentUser;
+  private allProfiles = signal<Profile[]>([]);
+
+  ngOnInit() {
+    this.profileService.getAll().subscribe(p => this.allProfiles.set(p));
+  }
+
+  visibleSections = computed(() => {
+    const userProfileIds: string[] = this.user()?.profiles ?? [];
+    if (!userProfileIds.length) return [];
+
+    const accessibleSections = new Set<string>();
+    for (const profile of this.allProfiles()) {
+      if (userProfileIds.includes(profile._id)) {
+        for (const section of profile.sections ?? []) {
+          accessibleSections.add(section);
+        }
+      }
+    }
+
+    return SECTIONS.filter(s => accessibleSections.has(s.key));
+  });
 
   iconFor(key: string): string {
     const map: Record<string, string> = { products: 'inventory_2', users: 'group', profiles: 'manage_accounts' };

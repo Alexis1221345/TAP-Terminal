@@ -5,7 +5,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { DatePipe } from '@angular/common';
 import { UserService } from '../../../core/services/user.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { Profile, User } from '../../../core/models';
@@ -13,17 +15,22 @@ import { Profile, User } from '../../../core/models';
 @Component({
   selector: 'app-user-form',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule],
+  imports: [
+    ReactiveFormsModule, MatDialogModule, MatFormFieldModule,
+    MatInputModule, MatButtonModule, MatSelectModule, MatChipsModule, DatePipe,
+  ],
   template: `
     <h2 mat-dialog-title>{{ title }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="form-grid">
+
         @if (data.user) {
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Código</mat-label>
             <input matInput [value]="data.user.code" readonly />
           </mat-form-field>
         }
+
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Nombre completo</mat-label>
           <input matInput formControlName="name" [readonly]="data.readonly" />
@@ -31,6 +38,7 @@ import { Profile, User } from '../../../core/models';
             <mat-error>Nombre requerido</mat-error>
           }
         </mat-form-field>
+
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Correo electrónico (usuario)</mat-label>
           <input matInput formControlName="username" type="email" [readonly]="data.readonly" />
@@ -38,6 +46,7 @@ import { Profile, User } from '../../../core/models';
             <mat-error>Correo válido requerido</mat-error>
           }
         </mat-form-field>
+
         @if (!data.readonly) {
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Contraseña {{ data.user ? '(dejar vacío para no cambiar)' : '' }}</mat-label>
@@ -47,6 +56,7 @@ import { Profile, User } from '../../../core/models';
             }
           </mat-form-field>
         }
+
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Teléfono (opcional, incluir código de país)</mat-label>
           <input matInput formControlName="phone" placeholder="+521234567890" [readonly]="data.readonly" />
@@ -55,10 +65,11 @@ import { Profile, User } from '../../../core/models';
           }
         </mat-form-field>
 
+        <!-- Foto de perfil -->
         @if (!data.readonly) {
           <div class="photo-upload">
             <label>Foto de perfil *</label>
-            <input type="file" accept="image/*" (change)="onFileChange($event)" [disabled]="!!data.readonly" />
+            <input type="file" accept="image/*" (change)="onFileChange($event)" />
             @if (photoPreview()) {
               <img [src]="photoPreview()" class="preview" alt="preview" />
             } @else if (data.user?.profile_photo) {
@@ -72,14 +83,37 @@ import { Profile, User } from '../../../core/models';
           </div>
         }
 
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Perfiles asignados</mat-label>
-          <mat-select formControlName="profiles" multiple [disabled]="!!data.readonly">
-            @for (p of profiles(); track p._id) {
-              <mat-option [value]="p._id">{{ p.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <!-- Fecha de creación (solo en detalle) -->
+        @if (data.readonly && data.user?.created_at) {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Fecha de creación</mat-label>
+            <input matInput [value]="data.user!.created_at | date:'dd/MM/yyyy HH:mm'" readonly />
+          </mat-form-field>
+        }
+
+        <!-- Perfiles: selector en edición, lista de chips en detalle -->
+        @if (!data.readonly) {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Perfiles asignados</mat-label>
+            <mat-select formControlName="profiles" multiple>
+              @for (p of profiles(); track p._id) {
+                <mat-option [value]="p._id">{{ p.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        } @else {
+          <div class="profiles-detail">
+            <label>Perfiles relacionados</label>
+            <div class="chip-list">
+              @for (p of assignedProfiles(); track p._id) {
+                <mat-chip>{{ p.name }}</mat-chip>
+              } @empty {
+                <span class="empty-label">Sin perfiles asignados</span>
+              }
+            </div>
+          </div>
+        }
+
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -90,11 +124,15 @@ import { Profile, User } from '../../../core/models';
     </mat-dialog-actions>
   `,
   styles: [`
-    .form-grid { display: flex; flex-direction: column; gap: 4px; min-width: 400px; }
+    .form-grid { display: flex; flex-direction: column; gap: 4px; min-width: 420px; }
     .full-width { width: 100%; }
     .photo-upload { margin-bottom: 12px; }
     .photo-upload label { font-size: 0.85rem; color: #666; display: block; margin-bottom: 8px; }
     .preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; display: block; margin-top: 8px; }
+    .profiles-detail { margin-bottom: 12px; }
+    .profiles-detail label { font-size: 0.85rem; color: #666; display: block; margin-bottom: 8px; }
+    .chip-list { display: flex; gap: 8px; flex-wrap: wrap; }
+    .empty-label { font-size: 0.85rem; color: #999; }
   `]
 })
 export class UserFormComponent implements OnInit {
@@ -110,16 +148,23 @@ export class UserFormComponent implements OnInit {
   photoPreview = signal<string | null>(null);
   private photoUrl: string | null = null;
 
+  assignedProfiles = signal<Profile[]>([]);
+
   form = this.fb.group({
-    name: [this.data.user?.name ?? '', Validators.required],
+    name:     [this.data.user?.name ?? '', Validators.required],
     username: [this.data.user?.username ?? '', [Validators.required, Validators.email]],
     password: ['', this.data.user ? Validators.minLength(6) : [Validators.required, Validators.minLength(6)]],
-    phone: [this.data.user?.phone ?? '', [Validators.pattern(/^\+[1-9]\d{1,14}$/)]],
+    phone:    [this.data.user?.phone ?? '', [Validators.pattern(/^\+[1-9]\d{1,14}$/)]],
     profiles: [this.data.user?.profiles ?? []],
   });
 
   ngOnInit() {
-    this.profileService.getAll().subscribe(p => this.profiles.set(p));
+    this.profileService.getAll().subscribe(all => {
+      this.profiles.set(all);
+      if (this.data.readonly && this.data.user?.profiles?.length) {
+        this.assignedProfiles.set(all.filter(p => this.data.user!.profiles.includes(p._id)));
+      }
+    });
   }
 
   onFileChange(event: Event) {

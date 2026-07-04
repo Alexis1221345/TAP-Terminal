@@ -7,23 +7,29 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { DatePipe } from '@angular/common';
 import { ProfileService } from '../../../core/services/profile.service';
 import { Profile, SECTIONS } from '../../../core/models';
 
 @Component({
   selector: 'app-profile-form',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatChipsModule],
+  imports: [
+    ReactiveFormsModule, MatDialogModule, MatFormFieldModule,
+    MatInputModule, MatButtonModule, MatSelectModule, MatChipsModule, DatePipe,
+  ],
   template: `
     <h2 mat-dialog-title>{{ title }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="form-grid">
+
         @if (data.profile) {
           <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Código</mat-label>
+            <mat-label>Código de perfil</mat-label>
             <input matInput [value]="data.profile.code" readonly />
           </mat-form-field>
         }
+
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Nombre del perfil</mat-label>
           <input matInput formControlName="name" [readonly]="data.readonly" />
@@ -32,28 +38,40 @@ import { Profile, SECTIONS } from '../../../core/models';
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Secciones asignadas</mat-label>
-          <mat-select formControlName="sections" multiple [disabled]="!!data.readonly">
-            @for (s of sections; track s.key) {
-              <mat-option [value]="s.key">{{ s.label }}</mat-option>
-            }
-          </mat-select>
-          @if (form.get('sections')?.invalid && form.get('sections')?.touched) {
-            <mat-error>Selecciona al menos una sección</mat-error>
-          }
-        </mat-form-field>
+        <!-- Fecha de creación (solo en detalle) -->
+        @if (data.readonly && data.profile?.created_at) {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Fecha de creación</mat-label>
+            <input matInput [value]="data.profile!.created_at | date:'dd/MM/yyyy HH:mm'" readonly />
+          </mat-form-field>
+        }
 
-        @if (data.readonly && data.profile?.sections?.length) {
+        <!-- Secciones: selector en edición, chips en detalle -->
+        @if (!data.readonly) {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Secciones asignadas</mat-label>
+            <mat-select formControlName="sections" multiple>
+              @for (s of sections; track s.key) {
+                <mat-option [value]="s.key">{{ s.label }}</mat-option>
+              }
+            </mat-select>
+            @if (form.get('sections')?.invalid && form.get('sections')?.touched) {
+              <mat-error>Selecciona al menos una sección</mat-error>
+            }
+          </mat-form-field>
+        } @else {
           <div class="sections-detail">
-            <label>Secciones</label>
+            <label>Secciones relacionadas</label>
             <div class="chip-list">
               @for (s of data.profile!.sections; track s) {
                 <mat-chip>{{ labelFor(s) }}</mat-chip>
+              } @empty {
+                <span class="empty-label">Sin secciones asignadas</span>
               }
             </div>
           </div>
         }
+
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -64,10 +82,12 @@ import { Profile, SECTIONS } from '../../../core/models';
     </mat-dialog-actions>
   `,
   styles: [`
-    .form-grid { display: flex; flex-direction: column; gap: 4px; min-width: 360px; }
+    .form-grid { display: flex; flex-direction: column; gap: 4px; min-width: 380px; }
     .full-width { width: 100%; }
-    .sections-detail label { font-size: 0.85rem; color: #666; }
-    .chip-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .sections-detail { margin-bottom: 12px; }
+    .sections-detail label { font-size: 0.85rem; color: #666; display: block; margin-bottom: 8px; }
+    .chip-list { display: flex; gap: 8px; flex-wrap: wrap; }
+    .empty-label { font-size: 0.85rem; color: #999; }
   `]
 })
 export class ProfileFormComponent {
@@ -81,7 +101,7 @@ export class ProfileFormComponent {
   sections = SECTIONS;
 
   form = this.fb.group({
-    name: [this.data.profile?.name ?? '', Validators.required],
+    name:     [this.data.profile?.name ?? '', Validators.required],
     sections: [this.data.profile?.sections ?? [], [Validators.required, Validators.minLength(1)]],
   });
 
