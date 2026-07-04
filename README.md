@@ -8,10 +8,10 @@ Desarrollado por: **Alexis Morfin**
 
 ## Credenciales de acceso
 
-| Campo      | Valor            |
-|------------|------------------|
-| Usuario    | `admin@tap.com`  |
-| Contraseña | `Alexis0912`     |
+| Usuario           | Contraseña   | Nombre          | Acceso            |
+|-------------------|--------------|-----------------|-------------------|
+| `admin@tap.com`   | `Alexis0912` | Alexis Morfin   | Todos los módulos |
+| `alexis@tap.com`  | `Alexis0912` | Alexis Morfin   | Todos los módulos |
 
 ---
 
