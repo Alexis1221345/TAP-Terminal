@@ -1,0 +1,39 @@
+# ============================================================
+# TAP Terminal — .gitignore raíz
+# ============================================================
+
+# ---- Archivos de entorno (contienen secretos) ----
+tap-backend/.env
+tap-backend/.env.backup
+tap-backend/.env.production
+
+# ---- Laravel / PHP ----
+tap-backend/vendor/
+tap-backend/node_modules/
+tap-backend/public/storage
+tap-backend/public/hot
+tap-backend/storage/*.key
+tap-backend/storage/logs/
+tap-backend/storage/framework/cache/
+tap-backend/storage/framework/sessions/
+tap-backend/storage/framework/testing/
+tap-backend/storage/framework/views/
+tap-backend/bootstrap/cache/*.php
+tap-backend/.phpunit.result.cache
+tap-backend/.phpunit.cache/
+
+# ---- Angular / Node ----
+tap-frontend/node_modules/
+tap-frontend/dist/
+tap-frontend/.angular/
+
+# ---- Sistema operativo ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ---- IDEs ----
+.idea/
+.vscode/
+*.iml
