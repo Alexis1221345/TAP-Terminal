@@ -114,7 +114,7 @@ export class ProfileFormComponent {
     const val = this.form.value as { name: string; sections: string[] };
 
     const obs = this.data.profile
-      ? this.service.update(this.data.profile._id, val)
+      ? this.service.update(this.data.profile.id, val)
       : this.service.create(val);
 
     obs.subscribe({

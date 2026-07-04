@@ -153,7 +153,7 @@ export class ProductListComponent implements OnInit {
     });
     ref.afterClosed().subscribe(confirmed => {
       if (!confirmed) return;
-      this.service.delete(product._id).subscribe({
+      this.service.delete(product.id).subscribe({
         next: () => { this.snack.open('Producto eliminado', 'OK', { duration: 3000 }); this.load(); },
         error: () => this.snack.open('Error al eliminar', 'OK', { duration: 3000 }),
       });

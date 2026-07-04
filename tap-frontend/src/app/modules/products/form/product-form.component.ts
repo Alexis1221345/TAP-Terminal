@@ -74,7 +74,7 @@ export class ProductFormComponent {
     const val = this.form.value as { name: string; brand: string; price: number };
 
     const obs = this.data.product
-      ? this.service.update(this.data.product._id, val)
+      ? this.service.update(this.data.product.id, val)
       : this.service.create(val);
 
     obs.subscribe({

@@ -1,5 +1,5 @@
 export interface Product {
-  _id: string;
+  id: string;
   code: string;
   name: string;
   brand: string;
@@ -8,7 +8,7 @@ export interface Product {
 }
 
 export interface User {
-  _id: string;
+  id: string;
   code: string;
   name: string;
   username: string;
@@ -19,7 +19,7 @@ export interface User {
 }
 
 export interface Profile {
-  _id: string;
+  id: string;
   code: string;
   name: string;
   sections: string[];

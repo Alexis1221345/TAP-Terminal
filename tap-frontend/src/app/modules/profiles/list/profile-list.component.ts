@@ -143,7 +143,7 @@ export class ProfileListComponent implements OnInit {
     });
     ref.afterClosed().subscribe(confirmed => {
       if (!confirmed) return;
-      this.service.delete(profile._id).subscribe({
+      this.service.delete(profile.id).subscribe({
         next: () => { this.snack.open('Perfil eliminado', 'OK', { duration: 3000 }); this.load(); },
         error: () => this.snack.open('Error al eliminar', 'OK', { duration: 3000 }),
       });

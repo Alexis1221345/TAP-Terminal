@@ -147,7 +147,7 @@ export class UserListComponent implements OnInit {
     });
     ref.afterClosed().subscribe(confirmed => {
       if (!confirmed) return;
-      this.service.delete(user._id).subscribe({
+      this.service.delete(user.id).subscribe({
         next: () => { this.snack.open('Usuario eliminado', 'OK', { duration: 3000 }); this.load(); },
         error: () => this.snack.open('Error al eliminar', 'OK', { duration: 3000 }),
       });

@@ -96,8 +96,8 @@ import { Profile, User } from '../../../core/models';
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Perfiles asignados</mat-label>
             <mat-select formControlName="profiles" multiple>
-              @for (p of profiles(); track p._id) {
-                <mat-option [value]="p._id">{{ p.name }}</mat-option>
+              @for (p of profiles(); track p.id) {
+                <mat-option [value]="p.id">{{ p.name }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -105,7 +105,7 @@ import { Profile, User } from '../../../core/models';
           <div class="profiles-detail">
             <label>Perfiles relacionados</label>
             <div class="chip-list">
-              @for (p of assignedProfiles(); track p._id) {
+              @for (p of assignedProfiles(); track p.id) {
                 <mat-chip>{{ p.name }}</mat-chip>
               } @empty {
                 <span class="empty-label">Sin perfiles asignados</span>
@@ -162,7 +162,7 @@ export class UserFormComponent implements OnInit {
     this.profileService.getAll().subscribe(all => {
       this.profiles.set(all);
       if (this.data.readonly && this.data.user?.profiles?.length) {
-        this.assignedProfiles.set(all.filter(p => this.data.user!.profiles.includes(p._id)));
+        this.assignedProfiles.set(all.filter(p => this.data.user!.profiles.includes(p.id)));
       }
     });
   }
@@ -194,7 +194,7 @@ export class UserFormComponent implements OnInit {
     }
 
     const obs = this.data.user
-      ? this.userService.update(this.data.user._id, val as Parameters<typeof this.userService.update>[1])
+      ? this.userService.update(this.data.user.id, val as Parameters<typeof this.userService.update>[1])
       : this.userService.create(val as Parameters<typeof this.userService.create>[0]);
 
     obs.subscribe({

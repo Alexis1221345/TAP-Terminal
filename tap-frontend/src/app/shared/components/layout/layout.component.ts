@@ -87,7 +87,7 @@ export class LayoutComponent implements OnInit {
 
     const accessibleSections = new Set<string>();
     for (const profile of this.allProfiles()) {
-      if (userProfileIds.includes(profile._id)) {
+      if (userProfileIds.includes(profile.id)) {
         for (const section of profile.sections ?? []) {
           accessibleSections.add(section);
         }
